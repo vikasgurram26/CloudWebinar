@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kickstarting Your Tech Career with Cloud Computing | Labsity</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React and ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #020617; /* Slate 950 */
+            color: #e2e8f0; /* Slate 200 */
+            overflow-x: hidden;
+        }
+        
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* Gradient Text */
+        .gradient-text {
+            background: linear-gradient(to right, #38bdf8, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 200% auto;
+            animation: gradientMove 5s linear infinite;
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        /* Glassmorphism */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Animations */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.5, 0, 0, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float { animation: float 5s ease-in-out infinite; }
+        
+        @keyframes pulse-line {
+            0% { opacity: 0.2; }
+            50% { opacity: 1; }
+            100% { opacity: 0.2; }
+        }
+        .animate-pulse-line { animation: pulse-line 2s infinite; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Range Slider Customization */
+        input[type=range] {
+            -webkit-appearance: none; 
+            background: transparent; 
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px; width: 20px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            margin-top: -8px; 
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.8);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px;
+            cursor: pointer; background: #334155;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Interactive Components ---
+
+        const ScrollProgress = () => {
+            const [width, setWidth] = useState(0);
+            const scrollHandler = () => {
+                const scrolled = document.documentElement.scrollTop;
+                const maxHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+                const scrollPercent = (scrolled / maxHeight) * 100;
+                setWidth(scrollPercent);
+            };
+            useEffect(() => {
+                window.addEventListener("scroll", scrollHandler);
+                return () => window.removeEventListener("scroll", scrollHandler);
+            }, []);
+            return <div className="fixed top-0 left-0 h-1 bg-gradient-to-r from-blue-500 to-purple-500 z-[100]" style={{ width: `${width}%` }}></div>;
+        };
+
+        const Reveal = ({ children, delay = 0 }) => {
+            const ref = useRef(null);
+            const [isVisible, setIsVisible] = useState(false);
+
+            useEffect(() => {
+                const observer = new IntersectionObserver(([entry]) => {
+                    if (entry.isIntersecting) {
+                        setIsVisible(true);
+                        observer.unobserve(entry.target);
+                    }
+                }, { threshold: 0.1, rootMargin: "0px 0px -50px 0px" });
+                if (ref.current) observer.observe(ref.current);
+                return () => observer.disconnect();
+            }, []);
+
+            return (
+                <div ref={ref} className={`reveal ${isVisible ? 'active' : ''}`} style={{ transitionDelay: `${delay}ms` }}>
+                    {children}
+                </div>
+            );
+        };
+
+        const Badge = ({ text, color = "blue" }) => {
+            const colors = {
+                blue: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+                purple: "bg-purple-500/10 text-purple-400 border-purple-500/20",
+                green: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+                orange: "bg-orange-500/10 text-orange-400 border-orange-500/20",
+            };
+            return (
+                <span className={`px-3 py-1 rounded-full text-xs font-bold border ${colors[color] || colors.blue}`}>
+                    {text}
+                </span>
+            );
+        };
+
+        // --- Improved Interactive Sections ---
+        
+        // 1. Professional Scaling Simulator
+        const ScalingSimulator = () => {
+            const [scaleType, setScaleType] = useState('vertical'); // 'vertical' or 'horizontal'
+            const [level, setLevel] = useState(1);
+
+            return (
+                <div className="glass-card p-6 rounded-xl border border-blue-500/20 relative h-full flex flex-col z-10">
+                     <div className="flex justify-between items-center mb-6 border-b border-slate-700 pb-4 relative z-20">
+                         <div>
+                            <h3 className="text-xl font-bold text-white flex items-center gap-2">
+                                <i data-lucide="activity" className="text-blue-400 w-5 h-5"></i> Scalability Engine
+                            </h3>
+                            <p className="text-slate-400 text-xs mt-1 font-mono">Simulating traffic load & resource allocation</p>
+                         </div>
+                         <div className="flex bg-slate-900 rounded-lg p-1 border border-slate-700">
+                            <button onClick={() => { setScaleType('vertical'); setLevel(1); }} className={`px-3 py-1.5 rounded text-xs font-bold transition cursor-pointer ${scaleType === 'vertical' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}>Vertical</button>
+                            <button onClick={() => { setScaleType('horizontal'); setLevel(1); }} className={`px-3 py-1.5 rounded text-xs font-bold transition cursor-pointer ${scaleType === 'horizontal' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}>Horizontal</button>
+                         </div>
+                     </div>
+
+                     <div className="flex-1 bg-slate-950/50 rounded-lg border border-slate-800 p-6 relative overflow-hidden flex flex-col justify-center items-center gap-6 min-h-[300px]">
+                        {/* Grid Background - Moved to Z-0 */}
+                        <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:20px_20px] opacity-20 pointer-events-none z-0"></div>
+                        
+                        {scaleType === 'vertical' ? (
+                            <div className="w-full max-w-xs relative z-10">
+                                {/* Single Server - Growing Capabilities */}
+                                <div className="bg-slate-900 border border-slate-700 rounded-lg p-4 shadow-2xl relative transition-all duration-500">
+                                    <div className="absolute -top-3 -right-3 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">ID: i-0x12a</div>
+                                    <div className="flex items-center gap-4 mb-4">
+                                        <div className="w-12 h-12 bg-slate-800 rounded flex items-center justify-center border border-slate-600">
+                                            <i data-lucide="server" className={`text-blue-400 transition-all duration-300 ${level > 2 ? 'animate-pulse' : ''}`} style={{ width: 24 + level*2, height: 24 + level*2 }}></i>
+                                        </div>
+                                        <div className="flex-1">
+                                            <div className="flex justify-between text-xs text-slate-400 mb-1">
+                                                <span>CPU Cores</span>
+                                                <span className="text-white font-mono">{Math.pow(2, level)} vCPU</span>
+                                            </div>
+                                            <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                                <div className="h-full bg-blue-500 transition-all duration-500" style={{ width: `${level * 25}%` }}></div>
+                                            </div>
+                                            <div className="flex justify-between text-xs text-slate-400 mt-2 mb-1">
+                                                <span>RAM</span>
+                                                <span className="text-white font-mono">{Math.pow(2, level + 1)} GB</span>
+                                            </div>
+                                            <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                                <div className="h-full bg-purple-500 transition-all duration-500" style={{ width: `${level * 25}%` }}></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="text-[10px] text-slate-500 text-center border-t border-slate-800 pt-2 font-mono">
+                                        Instance Type: <span className="text-blue-300">t{level}.{['nano','micro','medium','large'][level-1] || 'xlarge'}</span>
+                                    </div>
+                                </div>
+                                <p className="text-center text-xs text-slate-500 mt-4">"Scale Up" = Bigger Hardware</p>
+                            </div>
+                        ) : (
+                            <div className="w-full relative z-10">
+                                {/* Load Balancer & Multiple Servers */}
+                                <div className="flex flex-col items-center gap-6">
+                                    <div className="bg-emerald-900/30 border border-emerald-500/50 px-4 py-2 rounded text-emerald-400 text-xs font-bold flex items-center gap-2">
+                                        <i data-lucide="network" className="w-4 h-4"></i> Elastic Load Balancer
+                                    </div>
+                                    
+                                    {/* Connection Lines */}
+                                    <div className="flex justify-center w-full gap-4 transition-all duration-300 h-4 items-end">
+                                        {Array.from({ length: level }).map((_, i) => (
+                                            <div key={i} className="w-0.5 h-full bg-slate-600 relative">
+                                                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping" style={{ animationDelay: `${i * 200}ms` }}></div>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Server Grid */}
+                                    <div className="flex justify-center gap-3 transition-all duration-300">
+                                        {Array.from({ length: level }).map((_, i) => (
+                                            <div key={i} className="bg-slate-900 border border-slate-700 p-2 rounded w-16 flex flex-col items-center animate-fade-in shadow-lg">
+                                                <div className="w-full h-1 bg-green-500/50 mb-1 rounded-full overflow-hidden">
+                                                    <div className="h-full bg-green-400 animate-pulse-line"></div>
+                                                </div>
+                                                <i data-lucide="server" className="w-6 h-6 text-slate-400 mb-1"></i>
+                                                <span className="text-[9px] text-slate-500 font-mono">vm-{10+i}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                                <p className="text-center text-xs text-slate-500 mt-6">"Scale Out" = More Machines</p>
+                            </div>
+                        )}
+                     </div>
+
+                     {/* Improved Controls with +/- Buttons */}
+                     <div className="mt-6 relative z-20 bg-slate-900/50 p-3 rounded-xl border border-slate-700/50">
+                        <div className="flex justify-between text-xs text-slate-400 mb-2 font-mono">
+                            <span>User Load: {(level * 2500).toLocaleString()} req/s</span>
+                            <span>Scale: {level}x</span>
+                        </div>
+                        
+                        <div className="flex items-center gap-3">
+                            <button 
+                                onClick={() => setLevel(Math.max(1, level - 1))}
+                                className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800 border border-slate-600 text-white hover:bg-slate-700 hover:border-slate-500 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                                disabled={level <= 1}
+                            >
+                                <i data-lucide="minus" className="w-4 h-4"></i>
+                            </button>
+                            
+                            <input 
+                                type="range" min="1" max="4" step="1" 
+                                value={level} onChange={(e) => setLevel(Number(e.target.value))}
+                                className={`flex-1 cursor-pointer h-2 bg-slate-700 rounded-lg appearance-none ${scaleType === 'vertical' ? 'accent-blue-500' : 'accent-emerald-500'}`}
+                            />
+                            
+                            <button 
+                                onClick={() => setLevel(Math.min(4, level + 1))}
+                                className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800 border border-slate-600 text-white hover:bg-slate-700 hover:border-slate-500 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                                disabled={level >= 4}
+                            >
+                                <i data-lucide="plus" className="w-4 h-4"></i>
+                            </button>
+                        </div>
+                     </div>
+                </div>
+            );
+        };
+
+        // 2. Professional Global Infrastructure (Interactive Map)
+        const GlobalInfra = () => {
+            const [activeRegion, setActiveRegion] = useState(null);
+            const [autoRotate, setAutoRotate] = useState(true);
+
+            // Region Data RE-CALIBRATED for "Zoomed In" Map (Removing Left Gap)
+            const regions = [
+                { id: 'us-east', x: 215, y: 120, name: 'N. Virginia', code: 'us-east-1', status: 'Operational', latency: '12ms', az: 6 },
+                { id: 'us-west', x: 115, y: 110, name: 'Oregon', code: 'us-west-2', status: 'Operational', latency: '68ms', az: 4 },
+                { id: 'eu-central', x: 425, y: 95, name: 'Frankfurt', code: 'eu-central-1', status: 'Operational', latency: '92ms', az: 3 },
+                { id: 'ap-south', x: 575, y: 160, name: 'Mumbai', code: 'ap-south-1', status: 'Operational', latency: '45ms', az: 3 },
+                { id: 'ap-northeast', x: 735, y: 125, name: 'Tokyo', code: 'ap-northeast-1', status: 'Degraded', latency: '110ms', az: 4 },
+                { id: 'sa-east', x: 295, y: 255, name: 'São Paulo', code: 'sa-east-1', status: 'Operational', latency: '135ms', az: 3 },
+                { id: 'ap-southeast', x: 760, y: 275, name: 'Sydney', code: 'ap-southeast-2', status: 'Operational', latency: '150ms', az: 3 }
+            ];
+
+            // Auto-cycle through regions if user isn't interacting
+            useEffect(() => {
+                if (!autoRotate) return;
+                const interval = setInterval(() => {
+                    setActiveRegion(prev => {
+                        const currentIndex = regions.findIndex(r => r.id === prev?.id);
+                        const nextIndex = (currentIndex + 1) % regions.length;
+                        return regions[nextIndex];
+                    });
+                }, 3000);
+                return () => clearInterval(interval);
+            }, [autoRotate]);
+
+            const handleInteraction = (region) => {
+                setAutoRotate(false); // Stop auto-rotation on user interaction
+                setActiveRegion(region);
+            };
+
+            const current = activeRegion || regions[0];
+
+            return (
+                <div className="glass-card rounded-xl border border-indigo-500/20 relative h-full flex flex-col overflow-hidden bg-slate-950">
+                    {/* Header */}
+                    <div className="flex justify-between items-center p-6 border-b border-slate-800 bg-slate-900/50 z-20">
+                        <div>
+                            <h3 className="text-xl font-bold text-white flex items-center gap-2">
+                                <i data-lucide="globe" className="text-indigo-400 w-5 h-5"></i> Global Network
+                            </h3>
+                            <p className="text-slate-400 text-xs mt-1 font-mono flex items-center gap-2">
+                                <span className="relative flex h-2 w-2">
+                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                                  <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                                </span>
+                                System Status: Nominal
+                            </p>
+                        </div>
+                        <div className="flex gap-2">
+                            <div className="text-right hidden sm:block mr-4">
+                                <div className="text-[10px] text-slate-500 uppercase tracking-wider">Active Regions</div>
+                                <div className="text-lg font-bold text-white font-mono leading-none">{regions.length}</div>
+                            </div>
+                            <button 
+                                onClick={() => setAutoRotate(!autoRotate)}
+                                className={`p-2 rounded-lg border transition ${autoRotate ? 'bg-indigo-500/20 border-indigo-500 text-indigo-400' : 'bg-slate-800 border-slate-700 text-slate-400'}`}
+                                title={autoRotate ? "Pause Auto-Scan" : "Resume Auto-Scan"}
+                            >
+                                <i data-lucide={autoRotate ? "pause" : "play"} className="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="flex-1 relative group min-h-[400px]">
+                        {/* Vector Map Container */}
+                        <div className="absolute inset-0 bg-slate-900/30 flex items-center justify-center">
+                            <svg viewBox="0 0 800 400" className="w-full h-full">
+                                <defs>
+                                    <radialGradient id="regionGlow" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
+                                        <stop offset="0%" stopColor="rgb(99, 102, 241)" stopOpacity="0.8" />
+                                        <stop offset="100%" stopColor="rgb(99, 102, 241)" stopOpacity="0" />
+                                    </radialGradient>
+                                    <filter id="glow">
+                                        <feGaussianBlur stdDeviation="2.5" result="coloredBlur"/>
+                                        <feMerge>
+                                            <feMergeNode in="coloredBlur"/>
+                                            <feMergeNode in="SourceGraphic"/>
+                                        </feMerge>
+                                    </filter>
+                                </defs>
+
+                                {/* REAL MAP IMAGE EMBEDDED IN SVG FOR PERFECT ALIGNMENT */}
+                                {/* Adjusted coordinates (x=-40) and width (880) to remove left gap */}
+                                <image 
+                                    href="https://upload.wikimedia.org/wikipedia/commons/8/80/World_map_-_low_resolution.svg" 
+                                    x="-40" y="0" width="880" height="400" 
+                                    preserveAspectRatio="none" 
+                                    opacity="0.25"
+                                    style={{ filter: 'invert(1) sepia(1) saturate(3) hue-rotate(190deg) contrast(0.8)' }}
+                                />
+
+                                {/* Connectivity Lines (Dynamic) */}
+                                {regions.map(r => {
+                                    if (r.id === current.id) return null;
+                                    return (
+                                        <line 
+                                            key={r.id}
+                                            x1={current.x} y1={current.y}
+                                            x2={r.x} y2={r.y}
+                                            stroke="url(#regionGlow)"
+                                            strokeWidth="1.5"
+                                            opacity="0.4"
+                                            strokeDasharray="4,4"
+                                        >
+                                            <animate attributeName="stroke-dashoffset" from="100" to="0" dur="1.5s" repeatCount="indefinite" />
+                                        </line>
+                                    );
+                                })}
+
+                                {/* Region Markers */}
+                                {regions.map((r) => {
+                                    const isActive = current.id === r.id;
+                                    return (
+                                        <g 
+                                            key={r.id} 
+                                            className="cursor-pointer transition-all duration-300"
+                                            onClick={() => handleInteraction(r)}
+                                            onMouseEnter={() => handleInteraction(r)}
+                                        >
+                                            {/* Large Pulse Effect for Active */}
+                                            {isActive && (
+                                                <circle cx={r.x} cy={r.y} r="20" fill="none" stroke={r.status === 'Operational' ? '#4ade80' : '#facc15'} strokeWidth="1.5" opacity="0.6">
+                                                    <animate attributeName="r" from="5" to="40" dur="1.5s" repeatCount="indefinite" />
+                                                    <animate attributeName="opacity" from="0.8" to="0" dur="1.5s" repeatCount="indefinite" />
+                                                </circle>
+                                            )}
+                                            
+                                            {/* Core Dot */}
+                                            <circle 
+                                                cx={r.x} cy={r.y} r={isActive ? 6 : 4} 
+                                                fill={r.status === 'Operational' ? '#4ade80' : '#facc15'} 
+                                                filter="url(#glow)"
+                                                className="transition-all duration-300"
+                                            />
+                                            
+                                            {/* Label on Hover/Active */}
+                                            <text 
+                                                x={r.x} y={r.y - 15} 
+                                                textAnchor="middle" 
+                                                fill="white" 
+                                                fontSize="11" 
+                                                fontWeight="bold"
+                                                fontFamily="monospace"
+                                                opacity={isActive ? 1 : 0}
+                                                className="transition-opacity duration-300 pointer-events-none"
+                                                style={{ textShadow: '0 2px 4px rgba(0,0,0,1)' }}
+                                            >
+                                                {r.name}
+                                            </text>
+                                        </g>
+                                    );
+                                })}
+                            </svg>
+                        </div>
+
+                        {/* "NOC" Details Panel overlay */}
+                        <div className="absolute bottom-4 left-4 p-4 w-64 bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-lg shadow-2xl border-l-4 border-l-indigo-500 animate-fade-in z-30">
+                            <div className="flex justify-between items-start mb-3">
+                                <div>
+                                    <h4 className="text-white font-bold text-lg">{current.name}</h4>
+                                    <span className="text-slate-500 text-xs font-mono">{current.code}</span>
+                                </div>
+                                <div className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${current.status === 'Operational' ? 'bg-green-900/50 text-green-400 border border-green-500/30' : 'bg-yellow-900/50 text-yellow-400 border border-yellow-500/30'}`}>
+                                    {current.status}
+                                </div>
+                            </div>
+                            
+                            <div className="space-y-2">
+                                <div className="flex justify-between text-xs">
+                                    <span className="text-slate-400">Latency</span>
+                                    <span className="text-white font-mono">{current.latency}</span>
+                                </div>
+                                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                                    <div className="bg-indigo-500 h-full transition-all duration-500" style={{ width: `${100 - parseInt(current.latency)/2}%` }}></div>
+                                </div>
+                                
+                                <div className="flex justify-between text-xs mt-2">
+                                    <span className="text-slate-400">Availability Zones</span>
+                                    <div className="flex gap-1">
+                                        {Array.from({ length: current.az }).map((_, i) => (
+                                            <div key={i} className="w-1.5 h-3 bg-emerald-500 rounded-[1px]"></div>
+                                        ))}
+                                        {Array.from({ length: 6 - current.az }).map((_, i) => (
+                                            <div key={i} className="w-1.5 h-3 bg-slate-800 rounded-[1px]"></div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 3. Professional Virtualization Diagram (Interactive Lab)
+        const Virtualization = () => {
+            const [hostStats, setHostStats] = useState({ cpu: 0, ram: 0 });
+            const [vms, setVms] = useState([
+                { id: 1, os: 'linux', cpu: 25, ram: 20, name: 'Web Server' },
+                { id: 2, os: 'windows', cpu: 35, ram: 30, name: 'DB Server' }
+            ]);
+
+            // FIX: Ensure icons re-render when VMs change
+            useEffect(() => {
+                lucide.createIcons();
+            }, [vms]);
+
+            useEffect(() => {
+                // Calculate total host usage based on active VMs
+                const totalCpu = vms.reduce((acc, vm) => acc + vm.cpu, 0);
+                const totalRam = vms.reduce((acc, vm) => acc + vm.ram, 0);
+                setHostStats({ cpu: totalCpu, ram: totalRam });
+            }, [vms]);
+
+            const addVm = () => {
+                if (vms.length >= 3) return;
+                const newId = vms.length > 0 ? Math.max(...vms.map(v => v.id)) + 1 : 1;
+                // Alternate OS for variety
+                const osType = vms.length % 2 === 0 ? 'linux' : 'windows'; 
+                setVms([...vms, { id: newId, os: osType, cpu: 15, ram: 15, name: `App ${newId}` }]);
+            };
+
+            const removeVm = (id) => {
+                setVms(vms.filter(vm => vm.id !== id));
+            };
+
+            const resetLab = () => {
+                setVms([
+                    { id: 1, os: 'linux', cpu: 25, ram: 20, name: 'Web Server' },
+                    { id: 2, os: 'windows', cpu: 35, ram: 30, name: 'DB Server' }
+                ]);
+            };
+
+            const updateVmLoad = (id, delta) => {
+                setVms(vms.map(vm => {
+                    if (vm.id === id) {
+                        // Cap simulation between 5% and 50% per VM
+                        const newLoad = Math.max(5, Math.min(50, vm.cpu + delta));
+                        return { ...vm, cpu: newLoad, ram: newLoad }; 
+                    }
+                    return vm;
+                }));
+            };
+
+            return (
+                <div className="glass-card p-6 rounded-xl border border-orange-500/20 flex flex-col h-full shadow-2xl">
+                    {/* Header */}
+                    <div className="flex justify-between items-center mb-8 border-b border-slate-800 pb-4">
+                        <div>
+                            <h3 className="text-xl font-bold text-white flex items-center gap-2">
+                                <i data-lucide="layers" className="text-orange-400 w-6 h-6"></i> Virtualization Lab
+                            </h3>
+                            <p className="text-slate-400 text-xs mt-1">Hypervisor Abstraction Demo</p>
+                        </div>
+                        <div className="flex gap-2">
+                            <button 
+                                onClick={resetLab}
+                                className="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition border border-slate-600"
+                                title="Reset to Default"
+                            >
+                                <i data-lucide="rotate-ccw" className="w-3 h-3"></i> Reset
+                            </button>
+                            <button 
+                                onClick={addVm} 
+                                disabled={vms.length >= 3 || hostStats.cpu > 90}
+                                className="bg-orange-600 hover:bg-orange-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition shadow-lg shadow-orange-900/20"
+                            >
+                                <i data-lucide="plus-circle" className="w-4 h-4"></i> New VM
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="flex-1 flex flex-col gap-2 relative">
+                        
+                        {/* Layer 3: Guest VMs */}
+                        <div className="grid grid-cols-3 gap-4 min-h-[160px] items-end mb-2">
+                            {vms.map(vm => (
+                                <div key={vm.id} className="bg-slate-800 border border-slate-600 rounded-lg p-3 relative group transition-all animate-fade-in hover:border-orange-500/50 hover:-translate-y-1 duration-300">
+                                    <button 
+                                        onClick={() => removeVm(vm.id)}
+                                        className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600 shadow-md z-10"
+                                        title="Terminate VM"
+                                    >
+                                        <i data-lucide="x" className="w-3 h-3"></i>
+                                    </button>
+                                    
+                                    <div className="flex items-center gap-2 mb-3">
+                                        <div className={`p-1.5 rounded ${vm.os === 'linux' ? 'bg-yellow-500/10' : 'bg-blue-500/10'}`}>
+                                            <i data-lucide={vm.os === 'linux' ? 'terminal' : 'monitor'} className={`w-4 h-4 ${vm.os === 'linux' ? 'text-yellow-400' : 'text-blue-400'}`}></i>
+                                        </div>
+                                        <div>
+                                            <span className="text-white text-xs font-bold block">{vm.name}</span>
+                                            <span className="text-[9px] text-slate-400 block capitalize">{vm.os} Guest</span>
+                                        </div>
+                                    </div>
+                                    
+                                    {/* Load Controls */}
+                                    <div className="bg-slate-950/50 p-2 rounded border border-slate-700/50">
+                                        <div className="flex justify-between text-[9px] text-slate-400 mb-1">
+                                            <span>Simulate Load</span>
+                                            <span className={vm.cpu > 40 ? 'text-red-400 font-bold' : 'text-green-400'}>{vm.cpu}%</span>
+                                        </div>
+                                        <div className="flex gap-1">
+                                            <button onClick={() => updateVmLoad(vm.id, -5)} className="flex-1 bg-slate-700 hover:bg-slate-600 text-white rounded text-[10px] h-5 transition">-</button>
+                                            <button onClick={() => updateVmLoad(vm.id, 5)} className="flex-1 bg-slate-700 hover:bg-slate-600 text-white rounded text-[10px] h-5 transition">+</button>
+                                        </div>
+                                    </div>
+                                    
+                                    {/* Isolation Visual Line */}
+                                    <div className="mt-3 flex justify-center">
+                                        <div className="w-0.5 h-4 bg-gradient-to-b from-slate-600 to-orange-500/50"></div>
+                                    </div>
+                                </div>
+                            ))}
+                            {vms.length === 0 && (
+                                <div className="col-span-3 flex flex-col items-center justify-center text-slate-500 text-sm py-10 border-2 border-dashed border-slate-800 rounded-lg bg-slate-900/30">
+                                    <i data-lucide="server-off" className="w-8 h-8 mb-2 opacity-50"></i>
+                                    <span>No Active VMs</span>
+                                    <span className="text-xs opacity-50">Click "New VM" to start virtualization</span>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Layer 2: Hypervisor */}
+                        <div className="bg-gradient-to-r from-orange-900/40 to-slate-900/40 border border-orange-500/30 rounded-lg p-3 relative overflow-hidden shadow-[0_0_15px_rgba(234,88,12,0.1)] z-10">
+                            {/* Animated Texture */}
+                            <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 5px, #ea580c 5px, #ea580c 10px)' }}></div>
+                            
+                            <div className="flex justify-between items-center relative z-10">
+                                <div className="flex items-center gap-3">
+                                    <div className="bg-orange-600 p-1.5 rounded shadow-lg">
+                                        <i data-lucide="cpu" className="w-4 h-4 text-white"></i>
+                                    </div>
+                                    <div>
+                                        <h4 className="text-orange-100 font-bold text-sm tracking-wide uppercase">Hypervisor Layer</h4>
+                                        <p className="text-[10px] text-orange-300/70 font-mono">VMware ESXi / KVM / Hyper-V</p>
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <div className="text-[9px] text-orange-300 font-mono uppercase tracking-wider mb-1">Resource Scheduler</div>
+                                    <div className="flex gap-1 justify-end">
+                                        {vms.length > 0 ? (
+                                            <>
+                                                <span className="w-1.5 h-1.5 bg-orange-400 rounded-full animate-bounce"></span>
+                                                <span className="w-1.5 h-1.5 bg-orange-400 rounded-full animate-bounce delay-75"></span>
+                                                <span className="w-1.5 h-1.5 bg-orange-400 rounded-full animate-bounce delay-150"></span>
+                                            </>
+                                        ) : (
+                                            <span className="text-[10px] text-slate-600">Idle</span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Layer 1: Physical Hardware */}
+                        <div className="bg-slate-900 border-t-4 border-t-slate-700 border-x border-b border-slate-800 rounded-lg p-5 shadow-xl mt-1 relative">
+                            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-slate-800 px-3 py-0.5 rounded-full border border-slate-600">
+                                <i data-lucide="arrow-down" className="w-3 h-3 text-slate-400"></i>
+                            </div>
+                            
+                            <div className="flex items-center gap-3 mb-4">
+                                <div className="p-2 bg-slate-800 rounded-lg">
+                                    <i data-lucide="hard-drive" className="w-5 h-5 text-slate-400"></i>
+                                </div>
+                                <div>
+                                    <h4 className="text-slate-200 font-bold text-sm">Physical Host Hardware</h4>
+                                    <p className="text-[10px] text-slate-500">Dell PowerEdge / HP ProLiant (Bare Metal)</p>
+                                </div>
+                            </div>
+                            
+                            <div className="space-y-4">
+                                {/* CPU Bar */}
+                                <div>
+                                    <div className="flex justify-between text-[10px] text-slate-400 mb-1.5 font-mono">
+                                        <span className="flex items-center gap-1"><i data-lucide="activity" className="w-3 h-3"></i> CPU Usage</span>
+                                        <span className={hostStats.cpu > 90 ? 'text-red-400 font-bold' : 'text-white'}>{Math.min(hostStats.cpu, 100)}% Used</span>
+                                    </div>
+                                    <div className="w-full bg-slate-950 h-3 rounded-full overflow-hidden border border-slate-800/50">
+                                        <div 
+                                            className={`h-full transition-all duration-500 ease-out shadow-[0_0_10px_rgba(59,130,246,0.5)] ${hostStats.cpu > 85 ? 'bg-red-500' : 'bg-blue-500'}`} 
+                                            style={{ width: `${Math.min(hostStats.cpu, 100)}%` }}
+                                        ></div>
+                                    </div>
+                                </div>
+                                
+                                {/* RAM Bar */}
+                                <div>
+                                    <div className="flex justify-between text-[10px] text-slate-400 mb-1.5 font-mono">
+                                        <span className="flex items-center gap-1"><i data-lucide="memory-stick" className="w-3 h-3"></i> RAM Allocation</span>
+                                        <span className={hostStats.ram > 90 ? 'text-red-400 font-bold' : 'text-white'}>{Math.min(hostStats.ram, 100)}% Allocated</span>
+                                    </div>
+                                    <div className="w-full bg-slate-950 h-3 rounded-full overflow-hidden border border-slate-800/50">
+                                        <div 
+                                            className={`h-full transition-all duration-500 ease-out shadow-[0_0_10px_rgba(168,85,247,0.5)] ${hostStats.ram > 85 ? 'bg-red-500' : 'bg-purple-500'}`} 
+                                            style={{ width: `${Math.min(hostStats.ram, 100)}%` }}
+                                        ></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            );
+        };
+
+        const CostCalculator = () => {
+            const [serverCost, setServerCost] = useState(5000);
+            const cloudCost = Math.round(serverCost * 0.4); // Assume 60% savings
+            const savings = serverCost - cloudCost;
+
+            return (
+                <div className="glass-card p-8 rounded-2xl border border-blue-500/20 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-4 opacity-10"><i data-lucide="calculator" className="w-24 h-24 text-blue-400"></i></div>
+                    <h3 className="text-2xl font-bold text-white mb-6">💰 Cloud Savings Simulator</h3>
+                    
+                    <div className="mb-8">
+                        <label className="block text-slate-400 text-sm mb-2">Monthly On-Premise Server Cost (₹)</label>
+                        <input 
+                            type="range" 
+                            min="1000" 
+                            max="50000" 
+                            step="1000" 
+                            value={serverCost} 
+                            onChange={(e) => setServerCost(Number(e.target.value))}
+                            className="w-full mb-4"
+                        />
+                        <div className="flex justify-between text-xs text-slate-500 font-mono">
+                            <span>₹1,000</span>
+                            <span>₹50,000</span>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4 text-center">
+                        <div className="p-4 bg-slate-900/50 rounded-lg border border-red-500/30">
+                            <p className="text-slate-400 text-xs uppercase">Old Cost</p>
+                            <p className="text-xl font-bold text-red-400">₹{serverCost.toLocaleString()}</p>
+                        </div>
+                        <div className="p-4 bg-slate-900/50 rounded-lg border border-green-500/30">
+                            <p className="text-slate-400 text-xs uppercase">Cloud Cost</p>
+                            <p className="text-xl font-bold text-green-400">₹{cloudCost.toLocaleString()}</p>
+                        </div>
+                    </div>
+                    
+                    <div className="mt-6 p-4 bg-blue-600/20 rounded-lg border border-blue-500/50 text-center animate-pulse">
+                        <p className="text-blue-300 text-sm font-bold">You Save ₹{savings.toLocaleString()} / Month!</p>
+                    </div>
+                </div>
+            );
+        };
+
+        const QuizSection = () => {
+            const questions = [
+                { q: "Which company uses Cloud to stream movies?", options: ["Netflix", "Notepad", "Calculator"], ans: "Netflix" },
+                { q: "EC2 is an example of which service?", options: ["SaaS", "IaaS", "PaaS"], ans: "IaaS" },
+                { q: "Which is NOT a cloud provider?", options: ["AWS", "Azure", "Linux"], ans: "Linux" }
+            ];
+            const [currentQ, setCurrentQ] = useState(0);
+            const [score, setScore] = useState(0);
+            const [showResult, setShowResult] = useState(false);
+            const [selected, setSelected] = useState(null);
+
+            const handleAnswer = (opt) => {
+                setSelected(opt);
+                if (opt === questions[currentQ].ans) setScore(score + 1);
+                
+                setTimeout(() => {
+                    if (currentQ < questions.length - 1) {
+                        setCurrentQ(currentQ + 1);
+                        setSelected(null);
+                    } else {
+                        setShowResult(true);
+                    }
+                }, 1000);
+            };
+
+            return (
+                <div className="glass-card p-8 rounded-2xl border border-purple-500/20 h-full flex flex-col justify-center">
+                    <h3 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
+                        <i data-lucide="brain-circuit" className="text-purple-400"></i> Quick Quiz
+                    </h3>
+                    
+                    {!showResult ? (
+                        <div className="animate-fade-in">
+                            <p className="text-slate-300 mb-6 text-lg font-medium">Q{currentQ + 1}: {questions[currentQ].q}</p>
+                            <div className="space-y-3">
+                                {questions[currentQ].options.map(opt => (
+                                    <button 
+                                        key={opt}
+                                        onClick={() => handleAnswer(opt)}
+                                        disabled={selected !== null}
+                                        className={`w-full p-3 rounded-lg text-left transition-all ${
+                                            selected === opt 
+                                                ? (opt === questions[currentQ].ans ? 'bg-green-500 text-white' : 'bg-red-500 text-white')
+                                                : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                                        }`}
+                                    >
+                                        {opt}
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="mt-4 text-slate-500 text-xs text-right">Question {currentQ + 1} of {questions.length}</p>
+                        </div>
+                    ) : (
+                        <div className="text-center animate-fade-in">
+                            <div className="text-5xl mb-4">🏆</div>
+                            <h4 className="text-xl font-bold text-white">Quiz Complete!</h4>
+                            <p className="text-purple-300 text-2xl font-bold my-2">Score: {score} / {questions.length}</p>
+                            <button onClick={() => { setShowResult(false); setCurrentQ(0); setScore(0); setSelected(null); }} className="mt-4 px-6 py-2 bg-purple-600 rounded-full text-white text-sm hover:bg-purple-500">Try Again</button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const ProjectModal = ({ project, onClose }) => (
+            <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in" onClick={onClose}>
+                <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 relative transform transition-all scale-100 shadow-2xl" onClick={e => e.stopPropagation()}>
+                    <button onClick={onClose} className="absolute top-4 right-4 text-slate-400 hover:text-white"><i data-lucide="x"></i></button>
+                    <h3 className="text-2xl font-bold text-white mb-2">{project.title}</h3>
+                    <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold mb-4 ${project.diff === 'Easy' ? 'bg-green-900 text-green-300' : 'bg-orange-900 text-orange-300'}`}>{project.diff}</span>
+                    
+                    <div className="space-y-4">
+                        <div className="bg-slate-950 p-4 rounded-lg">
+                            <h4 className="text-blue-400 font-bold text-sm mb-2 uppercase">Blueprint Steps:</h4>
+                            <ul className="space-y-2 text-slate-300 text-sm">
+                                {project.steps.map((step, i) => (
+                                    <li key={i} className="flex gap-3">
+                                        <span className="bg-slate-800 w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0">{i+1}</span>
+                                        {step}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                        <p className="text-slate-400 text-sm italic">"This project teaches you {project.skills}."</p>
+                    </div>
+                    <button onClick={onClose} className="w-full mt-6 bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-lg font-bold">Got it!</button>
+                </div>
+            </div>
+        );
+
+        const PillarModal = ({ pillar, onClose }) => (
+            <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in" onClick={onClose}>
+                <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-8 relative transform transition-all scale-100 shadow-2xl" onClick={e => e.stopPropagation()}>
+                    <button onClick={onClose} className="absolute top-4 right-4 text-slate-400 hover:text-white"><i data-lucide="x"></i></button>
+                    
+                    <div className="flex items-center gap-4 mb-6">
+                        <div className="p-4 bg-blue-600/20 rounded-full">
+                            <i data-lucide={pillar.icon} className="w-8 h-8 text-blue-400"></i>
+                        </div>
+                        <h3 className="text-3xl font-bold text-white">{pillar.name}</h3>
+                    </div>
+                    
+                    <div className="space-y-6">
+                        <div>
+                            <h4 className="text-slate-500 text-xs font-bold uppercase tracking-widest mb-2">Definition</h4>
+                            <p className="text-lg text-white leading-relaxed">{pillar.desc}</p>
+                        </div>
+
+                        <div className="bg-slate-950 p-4 rounded-xl border border-slate-800">
+                            <h4 className="text-purple-400 text-xs font-bold uppercase tracking-widest mb-2">Real World Analogy</h4>
+                            <p className="text-slate-300 text-sm italic">"{pillar.analogy}"</p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                             <div>
+                                <h4 className="text-slate-500 text-xs font-bold uppercase tracking-widest mb-2">AWS Service</h4>
+                                <p className="font-mono text-blue-300 text-sm bg-blue-900/10 px-2 py-1 rounded border border-blue-900/30">{pillar.aws}</p>
+                             </div>
+                             <div>
+                                <h4 className="text-slate-500 text-xs font-bold uppercase tracking-widest mb-2">Use Case</h4>
+                                <p className="text-slate-300 text-sm">{pillar.useCase}</p>
+                             </div>
+                        </div>
+                    </div>
+                    <button onClick={onClose} className="w-full mt-8 bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-lg font-bold transition">Close Details</button>
+                </div>
+            </div>
+        );
+
+        // --- Main App ---
+
+        const App = () => {
+            const [activeServiceTab, setActiveServiceTab] = useState('iaas');
+            const [selectedProject, setSelectedProject] = useState(null);
+            const [selectedPillar, setSelectedPillar] = useState(null);
+
+            useEffect(() => {
+                lucide.createIcons();
+            }, [activeServiceTab, selectedProject, selectedPillar]);
+
+            // Pillars Data
+            const pillars = [
+                { 
+                    name: "Compute", 
+                    desc: "The brain of the cloud. It allows you to run code, host websites, and process data.", 
+                    icon: "cpu",
+                    analogy: "Like renting a CPU processor by the hour instead of buying a computer.",
+                    aws: "EC2, Lambda",
+                    useCase: "Hosting a website, Running a backend script."
+                },
+                { 
+                    name: "Storage", 
+                    desc: "Scalable place to save files, backups, and videos. It never runs out of space.", 
+                    icon: "hard-drive",
+                    analogy: "Like an infinite Google Drive or Hard Disk in the sky.",
+                    aws: "S3, EBS",
+                    useCase: "Storing user profile photos, Database backups."
+                },
+                { 
+                    name: "Database", 
+                    desc: "Organized storage for application data. Can be SQL (Rows/Cols) or NoSQL (JSON).", 
+                    icon: "database",
+                    analogy: "Like a giant Excel sheet that can handle millions of users at once.",
+                    aws: "RDS, DynamoDB",
+                    useCase: "Saving user login info, Order history."
+                },
+                { 
+                    name: "Networking", 
+                    desc: "The invisible cables connecting your servers to the internet and each other.", 
+                    icon: "network",
+                    analogy: "Like the roads and traffic lights that let cars (data) travel safely.",
+                    aws: "VPC, Route53",
+                    useCase: "Creating a private network for secure servers."
+                },
+                { 
+                    name: "Security", 
+                    desc: "Controls who can access what. Protects against hackers and data leaks.", 
+                    icon: "shield",
+                    analogy: "Like the ID card scanner and security guards at a building entrance.",
+                    aws: "IAM, WAF",
+                    useCase: "Creating users with specific permissions."
+                },
+            ];
+
+            // Projects Data
+            const projects = [
+                { 
+                    title: "EC2 Web Host", 
+                    desc: "Launch a Linux server & host a static HTML site.", 
+                    tags: ["AWS EC2", "Linux"], 
+                    diff: "Easy",
+                    skills: "Server Management & SSH",
+                    steps: ["Create AWS Account", "Launch EC2 Instance (t2.micro)", "SSH into instance", "Install Apache (sudo yum install httpd)", "Upload index.html"]
+                },
+                { 
+                    title: "S3 Portfolio", 
+                    desc: "Host your resume globally using Object Storage.", 
+                    tags: ["S3", "CloudFront"], 
+                    diff: "Easy",
+                    skills: "Static Hosting & DNS",
+                    steps: ["Create S3 Bucket", "Enable 'Static Website Hosting'", "Upload HTML/CSS files", "Make bucket public (Bucket Policy)", "Access via endpoint"]
+                },
+                { 
+                    title: "Serverless API", 
+                    desc: "Code a function that runs without servers.", 
+                    tags: ["Lambda", "API Gateway"], 
+                    diff: "Medium",
+                    skills: "Serverless Architecture",
+                    steps: ["Go to AWS Lambda", "Create function (Node.js)", "Write code to return JSON", "Connect to API Gateway", "Test API URL"]
+                }
+            ];
+
+            return (
+                <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black selection:bg-blue-500/30">
+                    
+                    <ScrollProgress />
+
+                    {/* Navbar */}
+                    <nav className="fixed top-0 w-full z-50 bg-slate-950/80 backdrop-blur-md border-b border-white/5">
+                        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <img src="labsity.png" alt="Logo" className="w-8 h-8 rounded-lg" />
+                                <span className="font-bold text-lg tracking-tight">Lab<span className="text-blue-400">sity</span></span>
+                            </div>
+                            <div className="hidden md:flex gap-6 text-sm font-medium text-slate-400">
+                                {['Intro', 'Concept', 'Essentials', 'Services', 'Roadmap', 'Projects'].map(item => (
+                                    <a key={item} href={`#${item.toLowerCase()}`} className="hover:text-white transition-colors">{item}</a>
+                                ))}
+                            </div>
+                            <button className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-full text-sm font-semibold transition flex items-center gap-2">
+                                Join Today <i data-lucide="arrow-right" className="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </nav>
+
+                    {/* 1. Introduction / Hero */}
+                    <section id="intro" className="pt-32 pb-20 px-4 relative overflow-hidden">
+                        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-blue-600/20 rounded-full blur-[120px] opacity-50 pointer-events-none"></div>
+                        
+                        <div className="max-w-5xl mx-auto text-center relative z-10">
+                            <Reveal>
+                                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 mb-8 animate-float">
+                                    <span className="relative flex h-2 w-2">
+                                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                      <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                                    </span>
+                                    Live Session by Vikas | Google Cloud Expert
+                                </div>
+                                <h1 className="text-5xl md:text-7xl font-extrabold text-white mb-6 leading-tight">
+                                    Kickstarting Your Career with <br />
+                                    <span className="gradient-text">Cloud Computing</span>
+                                </h1>
+                                <p className="text-xl text-slate-400 max-w-2xl mx-auto mb-10">
+                                    The #1 most in-demand skill. From Netflix to NASA, everyone uses the cloud. Discover your roadmap to a 12 LPA+ career.
+                                </p>
+                                
+                                {/* Speaker Card */}
+                                <div className="max-w-md mx-auto glass-card p-6 rounded-2xl flex items-center gap-4 text-left hover:border-blue-500/30 transition-colors cursor-pointer group">
+                                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-2xl font-bold text-white group-hover:scale-110 transition-transform">
+                                        <img src="Man.png" alt="Vikas" className="w-16 h-16 rounded-full object-cover group-hover:scale-110 transition-transform" />
+                                    </div>
+                                  
+                                    <div>
+                                        <h3 className="font-bold text-white text-lg group-hover:text-blue-400 transition-colors">Hi, I'm Vikas</h3>
+                                        <p className="text-slate-400 text-sm">Cloud Mentor @ Labsity</p>
+                                        <p className="text-blue-400 text-xs mt-1">"Here to make you Industry-Ready"</p>
+                                    </div>
+                                </div>
+                            </Reveal>
+                        </div>
+                    </section>
+
+                    {/* 2. What is Cloud? (With Quiz & Calculator) */}
+                    <section id="concept" className="py-20 px-4 bg-slate-900/30 border-y border-white/5">
+                        <div className="max-w-7xl mx-auto">
+                            <Reveal>
+                                <div className="grid md:grid-cols-2 gap-16 items-center mb-20">
+                                    <div>
+                                        <h2 className="text-4xl font-bold text-white mb-6">What is <span className="text-blue-500">Cloud Computing?</span></h2>
+                                        <p className="text-lg text-slate-300 mb-6 leading-relaxed">
+                                            Simply put: It's using someone else's <strong>super-computers</strong> over the internet. instead of buying your own physical servers.
+                                        </p>
+                                        <ul className="space-y-4 mb-8">
+                                            {[
+                                                "Compute (Virtual Machines)",
+                                                "Storage (Unlimited Photos/Files)",
+                                                "Databases (Secure Data)",
+                                                "Pay only for what you use"
+                                            ].map((item, i) => (
+                                                <li key={i} className="flex items-center gap-3 text-slate-300">
+                                                    <i data-lucide="check-circle-2" className="text-emerald-500 w-5 h-5"></i>
+                                                    {item}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                    
+                                    {/* Interactive Real World Examples */}
+                                    <div className="grid gap-4">
+                                        <div className="glass-card p-6 rounded-xl flex items-center gap-4 border-l-4 border-red-500 transform hover:translate-x-2 transition hover:bg-red-500/10 cursor-default">
+                                            <div className="bg-red-500/20 p-3 rounded-lg"><i data-lucide="play" className="text-red-500"></i></div>
+                                            <div>
+                                                <h4 className="font-bold text-white">Netflix</h4>
+                                                <p className="text-sm text-slate-400">Streams movies to millions without owning servers.</p>
+                                            </div>
+                                        </div>
+                                        <div className="glass-card p-6 rounded-xl flex items-center gap-4 border-l-4 border-orange-500 transform hover:translate-x-2 transition hover:bg-orange-500/10 cursor-default">
+                                            <div className="bg-orange-500/20 p-3 rounded-lg"><i data-lucide="utensils" className="text-orange-500"></i></div>
+                                            <div>
+                                                <h4 className="font-bold text-white">Swiggy / Zomato</h4>
+                                                <p className="text-sm text-slate-400">Auto-scales servers during dinner time rush.</p>
+                                            </div>
+                                        </div>
+                                        <div className="glass-card p-6 rounded-xl flex items-center gap-4 border-l-4 border-green-500 transform hover:translate-x-2 transition hover:bg-green-500/10 cursor-default">
+                                            <div className="bg-green-500/20 p-3 rounded-lg"><i data-lucide="message-circle" className="text-green-500"></i></div>
+                                            <div>
+                                                <h4 className="font-bold text-white">WhatsApp</h4>
+                                                <p className="text-sm text-slate-400">Stores billions of chats & media securely.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                {/* NEW: Interactive Zone */}
+                                <div className="grid md:grid-cols-2 gap-8">
+                                    <CostCalculator />
+                                    <QuizSection />
+                                </div>
+                            </Reveal>
+                        </div>
+                    </section>
+
+                    {/* NEW SECTION: Cloud Essentials (Scalability, Global Infra, Virtualization) */}
+                    <section id="essentials" className="py-20 px-4">
+                        <div className="max-w-7xl mx-auto">
+                            <div className="text-center mb-16">
+                                <h2 className="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">Cloud Concepts Explained</h2>
+                                <div className="h-1 w-24 bg-gradient-to-r from-blue-500 to-purple-500 mx-auto rounded-full mb-6"></div>
+                                <p className="text-slate-400 max-w-2xl mx-auto text-lg">Interactive demos to understand the "Magic" behind the Cloud.</p>
+                            </div>
+
+                            <div className="grid lg:grid-cols-2 gap-8 mb-8">
+                                <Reveal delay={100}>
+                                    <ScalingSimulator />
+                                </Reveal>
+                                <Reveal delay={300}>
+                                    <GlobalInfra />
+                                </Reveal>
+                            </div>
+                            
+                            <Reveal delay={500}>
+                                <div className="max-w-2xl mx-auto">
+                                    <Virtualization />
+                                </div>
+                            </Reveal>
+                        </div>
+                    </section>
+
+
+                    {/* 3. Career & Salaries */}
+                    <section className="py-20 px-4 relative">
+                        <div className="max-w-7xl mx-auto">
+                            <div className="text-center mb-16">
+                                <h2 className="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">Why Cloud is the Future</h2>
+                                <div className="h-1 w-24 bg-gradient-to-r from-blue-500 to-purple-500 mx-auto rounded-full mb-6"></div>
+                                <p className="text-slate-400 max-w-2xl mx-auto text-lg">Companies are shifting from traditional IT to Cloud. The demand is huge.</p>
+                            </div>
+                            
+                            <div className="grid md:grid-cols-3 gap-8 mb-16">
+                                {[
+                                    { role: "Cloud Engineer", salary: "6 - 12 LPA", icon: "cloud-lightning", color: "text-blue-400", bg: "bg-blue-500/10" },
+                                    { role: "DevOps Engineer", salary: "8 - 16 LPA", icon: "infinity", color: "text-purple-400", bg: "bg-purple-500/10" },
+                                    { role: "Cloud Security", salary: "10 - 20 LPA", icon: "shield-check", color: "text-emerald-400", bg: "bg-emerald-500/10" }
+                                ].map((job, idx) => (
+                                    <Reveal key={idx} delay={idx * 150}>
+                                        <div className="glass-card p-8 rounded-2xl text-center group hover:-translate-y-2 transition duration-300 border border-white/5 hover:border-white/20">
+                                            <div className={`w-20 h-20 mx-auto rounded-full ${job.bg} flex items-center justify-center mb-6 group-hover:scale-110 transition`}>
+                                                <i data-lucide={job.icon} className={`${job.color} w-10 h-10`}></i>
+                                            </div>
+                                            <h3 className="text-xl font-bold text-white mb-2">{job.role}</h3>
+                                            <p className={`text-3xl font-extrabold ${job.color} mb-2`}>{job.salary}</p>
+                                            <p className="text-slate-500 text-sm">Average Salary (India)</p>
+                                        </div>
+                                    </Reveal>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* 4, 5, 6. Technology Deep Dive */}
+                    <section id="services" className="py-20 px-4 bg-slate-900/50">
+                        <div className="max-w-7xl mx-auto">
+                             <div className="text-center mb-16">
+                                <h2 className="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">Mastering the Cloud Stack</h2>
+                                <div className="h-1 w-24 bg-gradient-to-r from-blue-500 to-purple-500 mx-auto rounded-full mb-6"></div>
+                            </div>
+
+                            {/* 4. Service Models (Interactive Tabs) */}
+                            <Reveal>
+                                <div className="glass-card rounded-2xl overflow-hidden mb-20">
+                                    <div className="flex border-b border-white/10">
+                                        {['iaas', 'paas', 'saas'].map(tab => (
+                                            <button 
+                                                key={tab}
+                                                onClick={() => setActiveServiceTab(tab)}
+                                                className={`flex-1 py-6 text-center font-bold uppercase tracking-wider text-sm md:text-base transition-colors ${activeServiceTab === tab ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-800'}`}
+                                            >
+                                                {tab}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <div className="p-8 md:p-12 min-h-[300px] flex items-center">
+                                        {activeServiceTab === 'iaas' && (
+                                            <div className="animate-fade-in w-full">
+                                                <div className="flex justify-between items-start flex-col md:flex-row gap-8">
+                                                    <div className="flex-1">
+                                                        <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3"><i data-lucide="server" className="text-blue-400"></i> Infrastructure as a Service</h3>
+                                                        <p className="text-slate-300 mb-6 text-lg">You rent the raw hardware (VMs, Networking). It's like renting a PC in the cloud. You manage the OS and apps.</p>
+                                                        <div className="flex gap-3">
+                                                            <Badge text="AWS EC2" color="blue" />
+                                                            <Badge text="Azure VM" color="blue" />
+                                                        </div>
+                                                    </div>
+                                                    <div className="w-full md:w-1/3 bg-blue-900/20 p-6 rounded-xl border border-blue-500/30 text-center">
+                                                        <p className="text-blue-300 font-mono text-sm mb-2">Analogy</p>
+                                                        <p className="text-white font-medium">"Renting a car"</p>
+                                                        <p className="text-slate-400 text-xs mt-1">(You drive it, you fill gas)</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                        {activeServiceTab === 'paas' && (
+                                            <div className="animate-fade-in w-full">
+                                                <div className="flex justify-between items-start flex-col md:flex-row gap-8">
+                                                    <div className="flex-1">
+                                                        <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3"><i data-lucide="layers" className="text-purple-400"></i> Platform as a Service</h3>
+                                                        <p className="text-slate-300 mb-6 text-lg">You focus only on code. The platform handles updates, security, and OS. Great for developers.</p>
+                                                        <div className="flex gap-3">
+                                                            <Badge text="Heroku" color="purple" />
+                                                            <Badge text="Google App Engine" color="purple" />
+                                                        </div>
+                                                    </div>
+                                                    <div className="w-full md:w-1/3 bg-purple-900/20 p-6 rounded-xl border border-purple-500/30 text-center">
+                                                        <p className="text-purple-300 font-mono text-sm mb-2">Analogy</p>
+                                                        <p className="text-white font-medium">"Ordering Pizza"</p>
+                                                        <p className="text-slate-400 text-xs mt-1">(You just eat, they cook & deliver)</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                        {activeServiceTab === 'saas' && (
+                                            <div className="animate-fade-in w-full">
+                                                <div className="flex justify-between items-start flex-col md:flex-row gap-8">
+                                                    <div className="flex-1">
+                                                        <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3"><i data-lucide="monitor-play" className="text-emerald-400"></i> Software as a Service</h3>
+                                                        <p className="text-slate-300 mb-6 text-lg">Ready-to-use software over the internet. No installation, no coding.</p>
+                                                        <div className="flex gap-3">
+                                                            <Badge text="Google Drive" color="green" />
+                                                            <Badge text="Canva" color="green" />
+                                                            <Badge text="Netflix" color="green" />
+                                                        </div>
+                                                    </div>
+                                                    <div className="w-full md:w-1/3 bg-emerald-900/20 p-6 rounded-xl border border-emerald-500/30 text-center">
+                                                        <p className="text-emerald-300 font-mono text-sm mb-2">Analogy</p>
+                                                        <p className="text-white font-medium">"Riding a Bus"</p>
+                                                        <p className="text-slate-400 text-xs mt-1">(Just buy a ticket and sit)</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </Reveal>
+
+                            {/* 6. Main Services (Hex Grid) */}
+                            <Reveal>
+                                <h3 className="text-2xl font-bold text-white mb-4 text-center">The 5 Pillars You Must Learn</h3>
+                                <p className="text-center text-slate-400 mb-8 text-sm">(Click a pillar for details)</p>
+                                <div className="grid md:grid-cols-5 gap-4">
+                                    {pillars.map((svc, i) => (
+                                        <div 
+                                            key={i} 
+                                            onClick={() => setSelectedPillar(svc)}
+                                            className="bg-slate-950 border border-slate-800 p-6 rounded-xl text-center hover:border-blue-500 transition group cursor-pointer hover:-translate-y-2 hover:shadow-lg hover:shadow-blue-900/20"
+                                        >
+                                            <div className="w-12 h-12 mx-auto bg-slate-900 rounded-full flex items-center justify-center mb-3 group-hover:bg-blue-600 transition-colors">
+                                                <i data-lucide={svc.icon} className="text-slate-300 group-hover:text-white w-6 h-6"></i>
+                                            </div>
+                                            <h4 className="font-bold text-white">{svc.name}</h4>
+                                            <p className="text-xs text-slate-500 mt-1">{svc.aws}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </Reveal>
+                        </div>
+                    </section>
+
+                    {/* 8. Roadmap (Terminal Style) */}
+                    <section id="roadmap" className="py-20 px-4 bg-black">
+                        <div className="max-w-4xl mx-auto">
+                             <div className="text-center mb-16">
+                                <h2 className="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">Student Roadmap</h2>
+                                <div className="h-1 w-24 bg-gradient-to-r from-blue-500 to-purple-500 mx-auto rounded-full mb-6"></div>
+                            </div>
+                            
+                            <div className="bg-slate-900 rounded-xl overflow-hidden border border-slate-800 font-mono shadow-2xl">
+                                <div className="bg-slate-800 px-4 py-2 flex gap-2 border-b border-slate-700">
+                                    <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                                    <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                    <div className="w-3 h-3 rounded-full bg-green-500"></div>
+                                    <span className="text-xs text-slate-400 ml-2">roadmap.sh — bash</span>
+                                </div>
+                                <div className="p-6 md:p-10 space-y-8">
+                                    {[
+                                        { step: "01", cmd: "init fundamentals", title: "Computer Basics", details: "OS (Linux Commands), Networking (IP/DNS), Git & GitHub" },
+                                        { step: "02", cmd: "select provider", title: "Choose One Cloud", details: "AWS (Most Popular) OR Azure (Enterprise Jobs). Don't mix initially." },
+                                        { step: "03", cmd: "install devops", title: "DevOps Basics", details: "Docker (Containers), CI/CD Pipelines, Terraform (IaC)" },
+                                        { step: "04", cmd: "build projects", title: "Hands-on Practice", details: "Build 3-5 real projects. Theory is not enough." },
+                                        { step: "05", cmd: "get certified", title: "Certification", details: "AWS Cloud Practitioner OR Azure Fundamentals (AZ-900)" },
+                                    ].map((step, i) => (
+                                        <div key={i} className="flex gap-6 group">
+                                            <div className="hidden md:block text-slate-600 pt-1">{step.step}</div>
+                                            <div className="border-l-2 border-slate-700 pl-6 pb-2 group-last:border-0 group-last:pb-0 relative">
+                                                <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-slate-800 border-2 border-blue-500 group-hover:bg-blue-500 transition"></div>
+                                                <div className="text-green-400 text-sm mb-1">$ {step.cmd}</div>
+                                                <h4 className="text-xl font-bold text-white mb-1">{step.title}</h4>
+                                                <p className="text-slate-400 text-sm">{step.details}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* 9. Projects */}
+                    <section id="projects" className="py-20 px-4">
+                        <div className="max-w-7xl mx-auto">
+                            <div className="text-center mb-16">
+                                <h2 className="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">Mini Project Ideas</h2>
+                                <p className="text-slate-400 max-w-2xl mx-auto text-lg">Click on a project to see the blueprint.</p>
+                            </div>
+                            <div className="grid md:grid-cols-3 gap-6">
+                                {projects.map((proj, i) => (
+                                    <Reveal key={i} delay={i * 100}>
+                                        <div 
+                                            onClick={() => setSelectedProject(proj)}
+                                            className="glass-card p-6 rounded-xl hover:bg-slate-800 transition group h-full flex flex-col cursor-pointer border border-white/5 hover:border-blue-500/50 active:scale-95"
+                                        >
+                                            <div className="mb-4 flex justify-between items-center">
+                                                <i data-lucide="folder-git" className="text-blue-400"></i>
+                                                <i data-lucide="mouse-pointer-click" className="text-slate-600 group-hover:text-white transition animate-bounce"></i>
+                                            </div>
+                                            <h3 className="font-bold text-lg text-white mb-2">{proj.title}</h3>
+                                            <p className="text-slate-400 text-sm mb-4 flex-grow">{proj.desc}</p>
+                                            <div className="flex gap-2 flex-wrap">
+                                                {proj.tags.map(t => <span key={t} className="text-xs bg-slate-900 text-slate-500 px-2 py-1 rounded border border-slate-800">{t}</span>)}
+                                            </div>
+                                        </div>
+                                    </Reveal>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* 10 & 11. Certifications & Conclusion */}
+                    <section className="py-20 px-4 bg-gradient-to-b from-slate-900 to-black">
+                        <div className="max-w-5xl mx-auto">
+                            <div className="grid md:grid-cols-2 gap-12">
+                                {/* Certs */}
+                                <Reveal>
+                                    <div>
+                                        <h3 className="text-2xl font-bold text-white mb-6">Recommended Certifications</h3>
+                                        <div className="space-y-4">
+                                            <div className="flex items-center gap-4 p-4 bg-slate-800/50 rounded-lg border border-orange-500/30">
+                                                <div className="w-10 h-10 bg-orange-500/20 rounded flex items-center justify-center font-bold text-orange-500">AWS</div>
+                                                <div>
+                                                    <h4 className="font-bold text-white">Cloud Practitioner</h4>
+                                                    <p className="text-xs text-slate-400">Best for beginners</p>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-4 p-4 bg-slate-800/50 rounded-lg border border-blue-500/30">
+                                                <div className="w-10 h-10 bg-blue-500/20 rounded flex items-center justify-center font-bold text-blue-500">AZ</div>
+                                                <div>
+                                                    <h4 className="font-bold text-white">Azure Fundamentals</h4>
+                                                    <p className="text-xs text-slate-400">For enterprise paths</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </Reveal>
+
+                                {/* Why Hire */}
+                                <Reveal delay={200}>
+                                    <div>
+                                        <h3 className="text-2xl font-bold text-white mb-6">Why Companies Hire You?</h3>
+                                        <ul className="space-y-6">
+                                            {[
+                                                { title: "Cost Savings", desc: "You save them 60% on bills.", icon: "dollar-sign" },
+                                                { title: "Automation", desc: "You replace manual work with code.", icon: "settings-2" },
+                                                { title: "Reliability", desc: "You ensure the app never crashes.", icon: "shield-check" }
+                                            ].map((item, i) => (
+                                                <li key={i} className="flex gap-4">
+                                                    <div className="mt-1 bg-slate-800 p-2 rounded-lg"><i data-lucide={item.icon} className="w-5 h-5 text-blue-400"></i></div>
+                                                    <div>
+                                                        <h4 className="font-bold text-white">{item.title}</h4>
+                                                        <p className="text-sm text-slate-400">{item.desc}</p>
+                                                    </div>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                </Reveal>
+                            </div>
+                            
+                            <div className="mt-20 text-center">
+                                <button className="bg-blue-600 hover:bg-blue-500 text-white px-12 py-4 rounded-full font-bold text-lg shadow-lg shadow-blue-600/20 transition transform hover:-translate-y-1">
+                                    Start Your Journey Today
+                                </button>
+                                <p className="mt-6 text-slate-600 text-sm">&copy; 2025 Labsity. All rights reserved.</p>
+                            </div>
+                        </div>
+                    </section>
+                    
+                    {/* Modals */}
+                    {selectedProject && <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />}
+                    {selectedPillar && <PillarModal pillar={selectedPillar} onClose={() => setSelectedPillar(null)} />}
+
+                </div>
+            );
+        };
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>
